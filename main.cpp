@@ -1,7 +1,9 @@
 #include <windows.h>
 #include <cwchar>
+
 #define ID_EDIT_DISPLAY 2001
 #define ID_BTN_BASE     3000
+
 double g_leftValue = 0;
 wchar_t g_operator = 0;
 bool g_newInput = false;
@@ -9,45 +11,44 @@ bool g_newInput = false;
 #define ID_BTN_ADD    4001
 #define ID_BTN_EQUAL  4002
 
-
-
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg)
     {
     case WM_COMMAND:
     {   
-        //取出是哪个控件发的消息
+        // Get the control ID that sent the message
         int id = LOWORD(wParam);
 
-
+        // Digit buttons (0–9)
         if (id >= ID_BTN_BASE && id <= ID_BTN_BASE + 9)
         {   
-            //算出来按的是几
+            // Determine which digit was pressed
             int digit = id - ID_BTN_BASE;
-            // 1️⃣ 找到显示框
+
+            // Get the handle of the display edit box
             HWND hEdit = GetDlgItem(hwnd, ID_EDIT_DISPLAY);
 
-            // 2️⃣ 读当前显示内容
+            //  Read the current display content
             wchar_t buffer[256];
 
-            //判断 是否为新一轮输入
+            // Check whether this is a new input sequence
             if (g_newInput) {
-                wcscpy_s(buffer, L""); //清空
+                wcscpy_s(buffer, L""); // Clear display
                 g_newInput = false;
             }
             else {
                 GetWindowText(hEdit, buffer, 256);
 
-                // 3️⃣ 如果当前是 "0"，先清掉
+                // If the current display is "0", clear it first
                 if (wcscmp(buffer, L"0") == 0)
                 {
                     buffer[0] = L'\0';
                 }
             }
-           
-            //拼接数字
-            //创建一个c-style string
+
+            // Append the pressed digit
+            // Create a C-style string for the digit
             wchar_t digitStr[2];
             digitStr[0] = L'0' + digit;
             digitStr[1] = L'\0';
@@ -61,22 +62,22 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             wchar_t buffer[256];
             GetWindowText(hEdit, buffer, 256);
 
-            g_leftValue = _wtof(buffer);  // 保存左操作数
-            g_operator = L'+';            // 记住运算符
-            g_newInput = true;            // 下次输入是新数字
+            g_leftValue = _wtof(buffer);  // Store left operand
+            g_operator = L'+';            // Store operator
+            g_newInput = true;            // Next input starts a new number
         }
         else if (id == ID_BTN_EQUAL) {
             HWND hEdit = GetDlgItem(hwnd, ID_EDIT_DISPLAY);
 
-            //准备一个Cstyle string
-            //用来暂存显示框里的数字 
-            //wchar_t代表宽字符 Unicode 
-            //最大能装255个字符结尾\0
+            // Prepare a C-style string
+            // Used to temporarily store the value in the display
+            // wchar_t represents wide characters (Unicode)
+            // Maximum length is 255 characters plus null terminator
             wchar_t buffer[256];
             GetWindowText(hEdit, buffer, 256);
 
-            //把字符串转换成真正的数字
-            //_wtof wide-string --> double
+            // Convert string to numeric value
+            // _wtof: wide-string to double
             double rightValue = _wtof(buffer);
             double result = 0;
 
@@ -90,7 +91,6 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             g_newInput = true;
         }
         break;
-
     }
     case WM_DESTROY:
         PostQuitMessage(0);
@@ -99,8 +99,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProc(hwnd, msg, wParam, lParam);
 }
 
-
-//程序入口
+// Program entry point
 int WINAPI WinMain(
     HINSTANCE hInstance,
     HINSTANCE,
@@ -109,7 +108,7 @@ int WINAPI WinMain(
 {
     const wchar_t CLASS_NAME[] = L"MyCalculatorWindow";
 
-    //注册窗口类
+    // Register window class
     WNDCLASS wc{};
     wc.lpfnWndProc = WindowProc;
     wc.hInstance = hInstance;
@@ -117,11 +116,11 @@ int WINAPI WinMain(
 
     RegisterClass(&wc);
 
-    //创建主窗口
+    // Create main window
     HWND hwnd = CreateWindowEx(
         0,
         CLASS_NAME,
-        L"简易计算器",
+        L"Simple Calculator",
         WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT,
         320, 420,
@@ -131,7 +130,7 @@ int WINAPI WinMain(
         nullptr
     );
 
-    // ====显示框=====
+    // ===== Display edit box =====
     CreateWindow(
         L"EDIT",
         L"0",
@@ -144,7 +143,7 @@ int WINAPI WinMain(
         nullptr
     );
 
-    //0~9按钮创建
+    // Create digit buttons (0–9)
     int startX = 20;
     int startY = 80;
     int btnW = 60;
@@ -152,7 +151,6 @@ int WINAPI WinMain(
     int gap = 10;
 
     for (int i = 0; i <= 9; ++i) {
-        
         int row, col;
 
         if (i == 0) {
@@ -160,8 +158,8 @@ int WINAPI WinMain(
             col = 1;
         }
         else {
-            row = 2 - (i - 1)/3;
-            col = (i - 1)%3;
+            row = 2 - (i - 1) / 3;
+            col = (i - 1) % 3;
         }
 
         int x = startX + col * (btnW + gap);
@@ -183,14 +181,14 @@ int WINAPI WinMain(
             nullptr
         );
     }
-    
-    int opX = startX + 3*(btnW + gap);
 
-    // " + " 按钮
+    int opX = startX + 3 * (btnW + gap);
+
+    // "+" button
     CreateWindow(
         L"BUTTON",
         L"+",
-        WS_VISIBLE | WS_CHILD | BS_PUSHBUTTON, //行为外观 visible:立刻显示
+        WS_VISIBLE | WS_CHILD | BS_PUSHBUTTON,
         opX, startY,
         btnW, btnH,
         hwnd,
@@ -198,7 +196,8 @@ int WINAPI WinMain(
         hInstance,
         nullptr
     );
-    // “=” 按钮
+
+    // "=" button
     CreateWindow(
         L"BUTTON",
         L"=",
@@ -211,14 +210,10 @@ int WINAPI WinMain(
         nullptr
     );
 
-
-
-
-
-    //显示窗口
+    // Show the window
     ShowWindow(hwnd, nCmdShow);
 
-    //消息循环
+    // Message loop
     MSG msg{};
     while (GetMessage(&msg, nullptr, 0, 0))
     {
